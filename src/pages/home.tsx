@@ -1,35 +1,68 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchProducts } from '@/lib/db/products';
 import { Product } from '@/utils/types/product';
 import { ProductCard } from '@/components/ProductCard';
 import AdGrid from './components/add-grid';
-// import { useCategories } from '@/utils/hooks/categories';
 import HeroSection from './components/hero';
+// import { useCategories } from '@/utils/hooks/categories';
+
+const BATCH_SIZE = 12;
 
 const Home = () => {
   const [products, setProducts] = useState<Product[]>([]);
-  // const [query, setQuery] = useState('');
-  // const [category, setCategory] = useState('');
-  // // const [inStockOnly, setInStockOnly] = useState(false);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const observerRef = useRef<HTMLDivElement | null>(null);
+  const collectionsRef = useRef<HTMLDivElement | null>(null);
 
-  // const { categories: CATEGORIES } = useCategories();
+  const loadMoreProducts = useCallback(async () => {
+    if (loading || !hasMore) return;
+
+    setLoading(true);
+    try {
+      const from = page * BATCH_SIZE;
+      const to = from + BATCH_SIZE - 1;
+      const newProducts = await fetchProducts(from, to);
+
+      setProducts((prev) => [...prev, ...newProducts]);
+      setPage((prev) => prev + 1);
+      if (newProducts.length < BATCH_SIZE) {
+        setHasMore(false);
+      }
+    } catch (err) {
+      console.error('Error fetching more products:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, hasMore, loading]);
 
   useEffect(() => {
-    fetchProducts().then(setProducts).catch(console.error);
-  }, []);
+    loadMoreProducts();
+  }, []); // Load first page on mount
 
-  // const filtered = products.filter((p) => {
-  //   return (
-  //     p.name.toLowerCase().includes(query.toLowerCase()) &&
-  //     (category ? p.category === category : true)
-  //     // && (!inStockOnly || p.in_stock)
-  //   );
-  // });
+  // Set up IntersectionObserver to trigger loadMoreProducts
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const first = entries[0];
+        if (first.isIntersecting && hasMore) {
+          loadMoreProducts();
+        }
+      },
+      { threshold: 1 },
+    );
 
-  const collectionsRef = useRef<HTMLDivElement | null>(null);
+    const current = observerRef.current;
+    if (current) observer.observe(current);
+
+    return () => {
+      if (current) observer.unobserve(current);
+    };
+  }, [loadMoreProducts, hasMore]);
 
   return (
     <>
@@ -39,46 +72,16 @@ const Home = () => {
         }
       />
 
-      <main className="min-h-screen container  px-6 py-16 text-black">
+      <main className="min-h-screen max-w-7xl mx-auto px-6 py-16 text-black">
         <AdGrid />
 
-        {/* Filters */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-10 items-center justify-center mx-auto place-items-center">
-          {/* <Select
-            label="Category"
-            selectedKeys={[category]}
-            onSelectionChange={(keys) =>
-              setCategory(Array.from(keys)[0] as string)
-            }
-          >
-            <SelectItem key="">All</SelectItem>
-
-            <>
-              {CATEGORIES?.map((cat) => (
-                <SelectItem key={cat?.value} value={cat?.value}>
-                  {cat?.label}
-                </SelectItem>
-              ))}
-            </>
-          </Select> */}
-
-          {/* <Checkbox
-            isSelected={inStockOnly}
-            onValueChange={setInStockOnly}
-            className="mt-6"
-          >
-            In Stock Only
-          </Checkbox> */}
-        </div>
-
-        {/* Product Grid */}
         <div
-          className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 gap-6"
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6"
           ref={collectionsRef}
         >
           {products?.length > 0 ? (
-            products?.map((product) => (
-              <ProductCard key={product?.id} product={product} />
+            products.map((product) => (
+              <ProductCard key={product.id} product={product} />
             ))
           ) : (
             <p className="col-span-full text-center text-gray-500">
@@ -86,6 +89,16 @@ const Home = () => {
             </p>
           )}
         </div>
+
+        {/* Sentinel div to observe for infinite scroll */}
+        {hasMore && (
+          <div
+            ref={observerRef}
+            className="mt-10 h-10 flex items-center justify-center text-gray-muted"
+          >
+            {loading ? 'Loading more...' : 'Scroll to load more'}
+          </div>
+        )}
       </main>
     </>
   );
