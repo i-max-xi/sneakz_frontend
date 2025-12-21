@@ -51,7 +51,7 @@ const RelatedProducts = ({
           </div>
         ))}
       </div> */}
-      <div className="grid grid-cols-5 gap-2">
+      <div className="grid md:grid-cols-5 grid-cols-2 gap-2">
         {related.map((product) => (
           <div key={product.id} className="">
             <ProductCard product={product} />

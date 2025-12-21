@@ -83,7 +83,7 @@ const Home = () => {
         <AdGrid />
 
         <div
-          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6"
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 md:gap-6"
           ref={collectionsRef}
         >
           {products?.length > 0 ? (
