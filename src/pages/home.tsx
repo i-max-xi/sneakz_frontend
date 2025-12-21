@@ -73,11 +73,7 @@ const Home = () => {
   return (
     <>
       <CategorySlide />
-      <HeroSection
-      // onExploreClick={() =>
-      //   collectionsRef.current?.scrollIntoView({ behavior: 'smooth' })
-      // }
-      />
+      <HeroSection />
 
       <main className="min-h-screen max-w-7xl mx-auto px-6 py-16 text-black">
         <AdGrid />
