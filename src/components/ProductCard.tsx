@@ -119,23 +119,25 @@ export const ProductCard = ({ product, compact = false }: ProductCardProps) => {
 
       {!compact && (
         <div className="p-3 pt-2">
-          {/* Title */}
-          <h3 className="text-sm font-semibold capitalize text-primary-black leading-tight line-clamp-2 md:min-h-[40px]">
-            {name}
-          </h3>
+          <div className="h-16 ">
+            {/* Title */}
+            <h3 className="text-sm font-semibold capitalize text-primary-black leading-tight line-clamp-2 md:min-h-[40px]">
+              {name}
+            </h3>
 
-          {/* Price */}
-          <div className="mt-2 flex items-center gap-2">
-            <span className="text-sm md:text-base font-bold text-primary-black">
-              {getCurrencySymbol('GHS')} {parseToMoney(finalPrice)}
-            </span>
-            {discount && discount > 0 ? (
-              <span className="text-xs md:text-sm text-gray-muted line-through">
-                {getCurrencySymbol('GHS')} {parseToMoney(price)}
+            {/* Price */}
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-sm md:text-base font-bold text-primary-black">
+                {getCurrencySymbol('GHS')} {parseToMoney(finalPrice)}
               </span>
-            ) : (
-              <p></p>
-            )}
+              {discount && discount > 0 ? (
+                <span className="text-xs md:text-sm text-gray-muted line-through">
+                  {getCurrencySymbol('GHS')} {parseToMoney(price)}
+                </span>
+              ) : (
+                <p></p>
+              )}
+            </div>
           </div>
 
           {/* Add to Cart or Quantity */}
