@@ -7,34 +7,49 @@ import AdminCategories from './categories';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
 import CustomModal from '@/components/shared/modal';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { onLogout } from '@/store/features/auth';
 import { signOut } from '@/lib/db/auth';
 import { CustomButton } from '@/components/shared/shared_customs';
 import AdminOrders from './orders';
+import AdminOverview from './overview';
 
 export default function AdminDashboard() {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const logoutControl = useDisclosure();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Get tab from URL or default to 'overview'
+  const currentTab = searchParams.get('tab') || 'overview';
 
   const tabs = [
     {
+      id: 'overview',
+      label: 'Overview',
+      shortLabel: 'Home',
+      icon: 'mdi:home',
+      component: <AdminOverview />,
+    },
+    {
       id: 'products',
       label: 'Products',
+      shortLabel: 'Products',
       icon: 'mdi:shoe-sneaker',
       component: <AdminProducts />,
     },
     {
       id: 'categories',
       label: 'Categories',
+      shortLabel: 'Categories',
       icon: 'material-symbols:category',
       component: <AdminCategories />,
     },
     {
       id: 'orders',
       label: 'Order Management',
+      shortLabel: 'Orders',
       icon: 'material-symbols:orders-rounded',
       component: <AdminOrders />,
     },
@@ -71,19 +86,26 @@ export default function AdminDashboard() {
             aria-label="Admin Tabs"
             variant="underlined"
             color="primary"
-            className="max-w-6xl mx-auto"
+            className="max-w-6xl mx-auto overflow-x-auto scrollbar-hide"
+            selectedKey={currentTab}
+            onSelectionChange={(key) => {
+              setSearchParams({ tab: key as string });
+            }}
           >
             {tabs.map((tab) => (
               <Tab
                 key={tab.id}
                 title={
-                  <div className="flex items-center space-x-2">
-                    <Icon icon={tab.icon} />
-                    <span>{tab.label}</span>
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <Icon className="text-lg sm:text-xl" icon={tab.icon} />
+                    <span className="hidden sm:inline">{tab.label}</span>
+                    <span className="sm:hidden text-xs">
+                      {tab.shortLabel || tab.label.split(' ')[0]}
+                    </span>
                   </div>
                 }
               >
-                <section className="px-4">{tab.component}</section>
+                <section className="px-2 sm:px-4">{tab.component}</section>
               </Tab>
             ))}
           </Tabs>
