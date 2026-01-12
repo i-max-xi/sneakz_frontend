@@ -22,6 +22,7 @@ import {
   Select,
   SelectItem,
   Switch,
+  Chip,
 } from '@nextui-org/react';
 import { Icon } from '@iconify/react';
 import {
@@ -183,41 +184,214 @@ export default function AdminProducts() {
     fetchAllProducts().then(setProducts);
   };
 
+  const handleEditProduct = (p: Product) => {
+    setEditingProduct(p);
+    setForm({
+      name: p.name,
+      description: p.description,
+      price: p.price,
+      image: null,
+      image_url: p.image_url,
+      discount: p.discount,
+      category: p.category,
+      in_stock: p.in_stock,
+      sizes: p.sizes || [],
+      extra_images: [],
+      colors: p.colors || [],
+    });
+    onOpen();
+  };
+
+  const handleDeleteProduct = (p: Product) => {
+    setProductToDelete(p);
+    onDeleteOpen();
+  };
+
   useEffect(() => {
     fetchAllProducts().then(setProducts);
   }, []);
 
+  // Mobile Product Card Component
+  const ProductCard = ({ product }: { product: Product }) => (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      {/* Image Header */}
+      <div className="relative">
+        <Image
+          src={product.image_url}
+          alt={product.name}
+          className="w-full h-40 object-cover cursor-pointer"
+          onClick={() => setPreviewUrl(product.image_url)}
+        />
+        {(product.discount || 0) > 0 && (
+          <div className="absolute top-2 left-2">
+            <Chip size="sm" color="danger" variant="flat">
+              {product.discount}% OFF
+            </Chip>
+          </div>
+        )}
+        <div className="absolute top-2 right-2">
+          <Chip
+            size="sm"
+            color={product.in_stock ? 'success' : 'danger'}
+            variant="flat"
+          >
+            {product.in_stock ? 'In Stock' : 'Out of Stock'}
+          </Chip>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="p-4 space-y-3">
+        <div>
+          <h3 className="font-semibold text-gray-900 line-clamp-1">
+            {product.name}
+          </h3>
+          <p className="text-xs text-gray-500 capitalize">
+            {product.category || 'Uncategorized'}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <p className="text-lg font-bold text-primary">
+            {getCurrencySymbol('GHS')} {parseToMoney(product.price)}
+          </p>
+          <Switch
+            size="sm"
+            isSelected={product.in_stock}
+            onValueChange={async (checked) => {
+              await updateProduct(product.id as string, {
+                ...product,
+                in_stock: checked,
+              });
+              toast.success('Stock status updated');
+              const updated = await fetchAllProducts();
+              setProducts(updated);
+            }}
+            color={product.in_stock ? 'success' : 'danger'}
+          />
+        </div>
+
+        {/* Colors & Sizes */}
+        <div className="flex flex-wrap gap-2">
+          {(product.colors || []).slice(0, 5).map((color, i) => (
+            <div
+              key={i}
+              className="w-5 h-5 rounded-full border border-gray-300 shadow-sm"
+              style={{ backgroundColor: color.toLowerCase() }}
+              title={color}
+            />
+          ))}
+          {(product.colors || []).length > 5 && (
+            <span className="text-xs text-gray-400">
+              +{(product.colors || []).length - 5}
+            </span>
+          )}
+        </div>
+
+        {product.sizes && product.sizes.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {product.sizes.slice(0, 4).map((size, i) => (
+              <span
+                key={i}
+                className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded"
+              >
+                {size}
+              </span>
+            ))}
+            {product.sizes.length > 4 && (
+              <span className="text-xs text-gray-400">
+                +{product.sizes.length - 4}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Extra Images Preview */}
+        {product.extra_image_urls && product.extra_image_urls.length > 0 && (
+          <div className="flex gap-1.5 pt-2 border-t border-gray-100">
+            {product.extra_image_urls.slice(0, 4).map((url, i) => (
+              <Image
+                key={i}
+                src={url}
+                width={40}
+                height={40}
+                onClick={() => setPreviewUrl(url)}
+                className="rounded border border-gray-200 cursor-pointer object-cover"
+                alt={`extra-${i}`}
+              />
+            ))}
+            {product.extra_image_urls.length > 4 && (
+              <div className="w-10 h-10 rounded border border-gray-200 flex items-center justify-center text-xs text-gray-400">
+                +{product.extra_image_urls.length - 4}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex gap-2 pt-2 border-t border-gray-100">
+          <button
+            onClick={() => handleEditProduct(product)}
+            className="flex-1 flex items-center justify-center gap-1.5 text-blue-600 bg-blue-50 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
+          >
+            <Icon icon="meteor-icons:pencil" />
+            Edit
+          </button>
+          <button
+            onClick={() => handleDeleteProduct(product)}
+            className="flex-1 flex items-center justify-center gap-1.5 text-red-600 bg-red-50 py-2 rounded-lg text-sm font-medium hover:bg-red-100 transition-colors"
+          >
+            <Icon icon="material-symbols:delete-rounded" />
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen  text-black">
-      <div className=" mx-auto space-y-10">
-        <div className="flex justify-between items-center">
-          <h2 className="md:text-3xl font-bold text-primary/80">
+    <div className="min-h-screen text-black">
+      <div className="mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <h2 className="text-xl md:text-2xl font-bold text-gray-900">
             Product Inventory
           </h2>
           <Button
             color="primary"
-            className="bg-yellow-400 text-black"
+            className="bg-yellow-400 text-black w-full sm:w-auto"
             onPress={onOpen}
           >
             <Icon icon="mdi:plus" className="mr-2" /> Add Product
           </Button>
         </div>
 
-        {/* Table */}
-        <div className="w-full overflow-x-auto bg-white">
+        {/* Mobile View - Cards Grid */}
+        <div className="block lg:hidden">
+          {products.length === 0 ? (
+            <p className="text-center text-gray-500 py-8">No products found</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {products.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop View - Table */}
+        <div className="hidden lg:block w-full overflow-x-auto bg-white rounded-lg">
           <Table
             classNames={{
-              base: 'bg-white border border-r-none border-gray-300 text-black rounded-lg',
-              tr: 'hover:bg-gray-50 transition-colors border-b border-r-none ',
-              table: 'border-r-none',
-              tbody: 'border-r-none',
+              base: 'bg-white border border-gray-300 text-black rounded-lg',
+              tr: 'hover:bg-gray-50 transition-colors border-b',
             }}
             isStriped
             removeWrapper
             aria-label="Product List"
           >
             <TableHeader>
-              <TableColumn>ACTIONS </TableColumn>
+              <TableColumn>ACTIONS</TableColumn>
               <TableColumn>STOCK</TableColumn>
               <TableColumn>IMAGE</TableColumn>
               <TableColumn>EXTRA IMAGES</TableColumn>
@@ -233,33 +407,14 @@ export default function AdminProducts() {
                 <TableRow key={p.id}>
                   <TableCell className="flex gap-2 items-center">
                     <button
-                      onClick={() => {
-                        setEditingProduct(p);
-                        setForm({
-                          name: p.name,
-                          description: p.description,
-                          price: p.price,
-                          image: null,
-                          image_url: p.image_url,
-                          discount: p.discount,
-                          category: p.category,
-                          in_stock: p.in_stock,
-                          sizes: p.sizes || [],
-                          extra_images: [],
-                          colors: [],
-                        });
-                        onOpen();
-                      }}
+                      onClick={() => handleEditProduct(p)}
                       className="text-blue-500 p-1 rounded-md ml-1 bg-blue-200"
                     >
                       <Icon icon="meteor-icons:pencil" />
                     </button>
 
                     <button
-                      onClick={() => {
-                        setProductToDelete(p);
-                        onDeleteOpen();
-                      }}
+                      onClick={() => handleDeleteProduct(p)}
                       className="text-red-500 p-1 rounded-md ml-1 bg-red-200"
                     >
                       <Icon icon="material-symbols:delete-rounded" />
@@ -300,8 +455,8 @@ export default function AdminProducts() {
                     />
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-2 flex-wrap w-[20%] h-[20%]">
-                      {p.extra_image_urls?.map((url, i) => (
+                    <div className="flex gap-2 flex-wrap">
+                      {p.extra_image_urls?.slice(0, 3).map((url, i) => (
                         <Image
                           key={i}
                           src={url}
@@ -312,6 +467,11 @@ export default function AdminProducts() {
                           alt={`extra-${i}`}
                         />
                       ))}
+                      {(p.extra_image_urls?.length || 0) > 3 && (
+                        <div className="w-10 h-10 rounded border border-gray-300 flex items-center justify-center text-xs text-gray-400">
+                          +{(p.extra_image_urls?.length || 0) - 3}
+                        </div>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>{p.name}</TableCell>
@@ -321,8 +481,8 @@ export default function AdminProducts() {
                   <TableCell>{p.discount ? `${p.discount}%` : '-'}</TableCell>
                   <TableCell>{p.category || '-'}</TableCell>
                   <TableCell>
-                    <div className="grid grid-cols-4 gap-4 md:gap-2">
-                      {(p.colors || []).map((color, i) => (
+                    <div className="flex gap-1 flex-wrap">
+                      {(p.colors || []).slice(0, 4).map((color, i) => (
                         <div
                           key={i}
                           className="w-5 h-5 rounded-full border border-gray-300"
@@ -330,11 +490,21 @@ export default function AdminProducts() {
                           title={color}
                         />
                       ))}
+                      {(p.colors || []).length > 4 && (
+                        <span className="text-xs text-gray-400">
+                          +{(p.colors || []).length - 4}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="grid grid-cols-4 gap-4 md:gap-2">
-                      {p.sizes?.join(', ') || '-'}
+                    <div className="flex gap-1 flex-wrap">
+                      {p.sizes?.slice(0, 3).join(', ') || '-'}
+                      {(p.sizes?.length || 0) > 3 && (
+                        <span className="text-xs text-gray-400">
+                          +{(p.sizes?.length || 0) - 3}
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -343,7 +513,7 @@ export default function AdminProducts() {
           </Table>
         </div>
 
-        {/* Modal */}
+        {/* Add/Edit Modal */}
         <Modal
           onClose={() => {
             onClose();
@@ -351,7 +521,8 @@ export default function AdminProducts() {
           }}
           isOpen={isOpen}
           onOpenChange={onOpenChange}
-          size="xl"
+          size="2xl"
+          scrollBehavior="inside"
         >
           <ModalContent>
             {(onClose) => (
@@ -360,165 +531,182 @@ export default function AdminProducts() {
                   {editingProduct ? 'Edit Product' : 'Add New Product'}
                 </ModalHeader>
 
-                <ModalBody className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    name="name"
-                    label="Product Name"
-                    value={form.name}
-                    onChange={handleChange}
-                  />
-                  <Input
-                    name="price"
-                    label={`Price ${getCurrencySymbol('GHS')}`}
-                    type="number"
-                    value={String(form.price)}
-                    onChange={handleChange}
-                  />
-                  <Input
-                    name="discount"
-                    label="Discount (%)"
-                    type="number"
-                    value={String(form.discount)}
-                    onChange={handleChange}
-                  />
-                  <Select
-                    label="Category"
-                    selectedKeys={[form.category || '']}
-                    onSelectionChange={(keys) =>
-                      setForm({
-                        ...form,
-                        category: Array.from(keys)[0] as string,
-                      })
-                    }
-                  >
-                    {CATEGORIES.map((cat) => (
-                      <SelectItem key={cat.value} value={cat.value}>
-                        {cat.label}
-                      </SelectItem>
-                    ))}
-                  </Select>
-
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm">Main Image</p>
-                    {/* <Input
-                      key={isOpen ? 'main-image-open' : 'main-image-closed'}
-                      type="file"
-                      accept=".webp,image/webp"
-                      onChange={handleImageChange}
-                    /> */}
-                    <input
-                      key={
-                        isOpen
-                          ? 'main-image-native-open'
-                          : 'main-image-native-closed'
-                      }
-                      type="file"
-                      accept=".webp,image/webp"
-                      onChange={handleImageChange}
-                      className="border rounded p-1 text-sm"
+                <ModalBody className="space-y-4">
+                  {/* Basic Info */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Input
+                      name="name"
+                      label="Product Name"
+                      value={form.name}
+                      onChange={handleChange}
+                      className="sm:col-span-2"
                     />
-
-                    {(form.image || editingProduct?.image_url) && (
-                      <div className="flex items-center gap-4">
-                        <Image
-                          src={
-                            form.image
-                              ? URL.createObjectURL(form.image)
-                              : editingProduct?.image_url
-                          }
-                          width={100}
-                          className="border border-yellow-400 rounded-lg"
-                        />
-                        {form.image && (
-                          <button
-                            className="text-red-500 p-1 rounded-md ml-1 bg-red-200 flex justify-center items-center hover:text-red-700"
-                            onClick={() => setForm({ ...form, image: null })}
-                          >
-                            <Icon icon="material-symbols:delete-rounded" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <p className="text-sm">Extra Images</p>
-                    <input
-                      key={isOpen ? 'extra-image-open' : 'extra-image-closed'}
-                      type="file"
-                      multiple
-                      accept=".webp,image/webp"
-                      onChange={(e) =>
+                    <Input
+                      name="price"
+                      label={`Price ${getCurrencySymbol('GHS')}`}
+                      type="number"
+                      value={String(form.price)}
+                      onChange={handleChange}
+                    />
+                    <Input
+                      name="discount"
+                      label="Discount (%)"
+                      type="number"
+                      value={String(form.discount)}
+                      onChange={handleChange}
+                    />
+                    <Select
+                      label="Category"
+                      selectedKeys={[form.category || '']}
+                      onSelectionChange={(keys) =>
                         setForm({
                           ...form,
-                          extra_images: Array.from(e.target.files || []),
+                          category: Array.from(keys)[0] as string,
                         })
                       }
-                    />
-
-                    {form?.extra_images?.length > 0 && (
-                      <div className="flex gap-2 flex-wrap">
-                        {form.extra_images.map((file, i) => (
-                          <Image
-                            key={i}
-                            src={URL.createObjectURL(file)}
-                            width={80}
-                            className="border border-yellow-400 rounded-lg"
-                          />
-                        ))}
-                      </div>
-                    )}
+                      className="sm:col-span-2"
+                    >
+                      {CATEGORIES.map((cat) => (
+                        <SelectItem key={cat.value} value={cat.value}>
+                          {cat.label}
+                        </SelectItem>
+                      ))}
+                    </Select>
                   </div>
 
-                  <Select
-                    label="Colors"
-                    selectionMode="multiple"
-                    selectedKeys={new Set(form.colors)}
-                    onSelectionChange={(keys) =>
-                      setForm({ ...form, colors: Array.from(keys) as string[] })
-                    }
-                  >
-                    {AVAILABLE_COLORS.map((color) => (
-                      <SelectItem key={color} value={color}>
-                        {color}
-                      </SelectItem>
-                    ))}
-                  </Select>
+                  {/* Images Section */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-2">
+                      <p className="text-sm font-medium">Main Image</p>
+                      <input
+                        key={
+                          isOpen
+                            ? 'main-image-native-open'
+                            : 'main-image-native-closed'
+                        }
+                        type="file"
+                        accept=".webp,image/webp"
+                        onChange={handleImageChange}
+                        className="border rounded p-2 text-sm w-full"
+                      />
 
-                  <Select
-                    label="Sizes"
-                    selectionMode="multiple"
-                    selectedKeys={new Set(form.sizes)}
-                    onSelectionChange={(keys) =>
-                      setForm({ ...form, sizes: Array.from(keys) as string[] })
-                    }
-                  >
-                    {AVAILABLE_SIZES.map((size) => (
-                      <SelectItem key={size} value={size}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </Select>
+                      {(form.image || editingProduct?.image_url) && (
+                        <div className="flex items-center gap-4">
+                          <Image
+                            src={
+                              form.image
+                                ? URL.createObjectURL(form.image)
+                                : editingProduct?.image_url
+                            }
+                            width={100}
+                            className="border border-yellow-400 rounded-lg"
+                          />
+                          {form.image && (
+                            <button
+                              className="text-red-500 p-1 rounded-md bg-red-200 flex justify-center items-center hover:text-red-700"
+                              onClick={() => setForm({ ...form, image: null })}
+                            >
+                              <Icon icon="material-symbols:delete-rounded" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
+                    <div className="flex flex-col gap-2">
+                      <p className="text-sm font-medium">Extra Images</p>
+                      <input
+                        key={isOpen ? 'extra-image-open' : 'extra-image-closed'}
+                        type="file"
+                        multiple
+                        accept=".webp,image/webp"
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            extra_images: Array.from(e.target.files || []),
+                          })
+                        }
+                        className="border rounded p-2 text-sm w-full"
+                      />
+
+                      {form?.extra_images?.length > 0 && (
+                        <div className="flex gap-2 flex-wrap">
+                          {form.extra_images.map((file, i) => (
+                            <Image
+                              key={i}
+                              src={URL.createObjectURL(file)}
+                              width={60}
+                              height={60}
+                              className="border border-yellow-400 rounded-lg object-cover"
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Colors & Sizes */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Select
+                      label="Colors"
+                      selectionMode="multiple"
+                      selectedKeys={new Set(form.colors)}
+                      onSelectionChange={(keys) =>
+                        setForm({
+                          ...form,
+                          colors: Array.from(keys) as string[],
+                        })
+                      }
+                    >
+                      {AVAILABLE_COLORS.map((color) => (
+                        <SelectItem key={color} value={color}>
+                          {color}
+                        </SelectItem>
+                      ))}
+                    </Select>
+
+                    <Select
+                      label="Sizes"
+                      selectionMode="multiple"
+                      selectedKeys={new Set(form.sizes)}
+                      onSelectionChange={(keys) =>
+                        setForm({
+                          ...form,
+                          sizes: Array.from(keys) as string[],
+                        })
+                      }
+                    >
+                      {AVAILABLE_SIZES.map((size) => (
+                        <SelectItem key={size} value={size}>
+                          {size}
+                        </SelectItem>
+                      ))}
+                    </Select>
+                  </div>
+
+                  {/* Description */}
                   <Textarea
                     name="description"
                     label="Description"
                     value={form.description}
                     onChange={handleChange}
-                    className="md:col-span-2"
                   />
                 </ModalBody>
-                <ModalFooter>
-                  <Button variant="light" onPress={onClose}>
+                <ModalFooter className="flex flex-col-reverse sm:flex-row gap-2">
+                  <Button
+                    variant="light"
+                    onPress={onClose}
+                    className="w-full sm:w-auto"
+                  >
                     Cancel
                   </Button>
                   <Button
                     color="primary"
                     isLoading={uploading}
                     onClick={handleSubmit}
-                    className="bg-yellow-400 text-black"
+                    className="bg-yellow-400 text-black w-full sm:w-auto"
                   >
-                    {editingProduct ? 'Save' : 'Add Product'}
+                    {editingProduct ? 'Save Changes' : 'Add Product'}
                   </Button>
                 </ModalFooter>
               </>
@@ -526,7 +714,7 @@ export default function AdminProducts() {
           </ModalContent>
         </Modal>
 
-        {/* delete modal */}
+        {/* Delete Modal */}
         <Modal isOpen={isDeleteOpen} onOpenChange={onDeleteOpenChange}>
           <ModalContent>
             <ModalHeader className="text-red-500 font-bold">
@@ -538,12 +726,17 @@ export default function AdminProducts() {
                 <strong>{productToDelete?.name}</strong>?
               </p>
             </ModalBody>
-            <ModalFooter>
-              <Button variant="light" onPress={onDeleteClose}>
+            <ModalFooter className="flex flex-col-reverse sm:flex-row gap-2">
+              <Button
+                variant="light"
+                onPress={onDeleteClose}
+                className="w-full sm:w-auto"
+              >
                 Cancel
               </Button>
               <Button
                 color="danger"
+                className="w-full sm:w-auto"
                 onClick={async () => {
                   if (productToDelete) {
                     await deleteProduct(productToDelete?.id as string);
@@ -561,16 +754,23 @@ export default function AdminProducts() {
         </Modal>
       </div>
 
+      {/* Image Preview Overlay */}
       {previewUrl && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center"
+          className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center p-4"
           onClick={() => setPreviewUrl(null)}
         >
           <img
             src={previewUrl}
             alt="Full Preview"
-            className="max-h-[90%] max-w-[90%] rounded-lg"
+            className="max-h-[90vh] max-w-full rounded-lg object-contain"
           />
+          <button
+            className="absolute top-4 right-4 text-white bg-black/50 p-2 rounded-full hover:bg-black/70 transition-colors"
+            onClick={() => setPreviewUrl(null)}
+          >
+            <Icon icon="mdi:close" className="text-2xl" />
+          </button>
         </div>
       )}
     </div>

@@ -148,8 +148,8 @@ export default function AdminCategories() {
   return (
     <div className="min-h-screen text-black">
       <div className="mx-auto space-y-10">
-        <div className="flex justify-between items-center">
-          <h2 className="text-3xl font-bold text-primary/80">
+        <div className="flex flex-col sm:flex-row justify-between lg:items-center gap-2">
+          <h2 className="text-xl md:text-2xl font-bold text-gray-900">
             Category Manager
           </h2>
           <Button
@@ -241,6 +241,9 @@ export default function AdminCategories() {
                     accept="image/*"
                     onChange={handleImageChange}
                   /> */}
+                  <label htmlFor="image" className="text-sm ml-4">
+                    Image
+                  </label>
                   <input
                     key={
                       isOpen
