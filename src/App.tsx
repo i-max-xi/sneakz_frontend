@@ -21,7 +21,7 @@ import NewArrivalsPage from './pages/product/new-arrival-page';
 import TopSellingPage from './pages/product/top-selling-page';
 import SearchPage from './pages/product/search-page';
 import OrderViewPage from './pages/admin/orders[id]';
-// import ComingSoon from './layout/coming-soon';
+import ComingSoon from './layout/coming-soon';
 const Home = lazy(() => import('./pages/home'));
 
 function App() {
@@ -38,7 +38,7 @@ function App() {
         <ScrollToTop />
         <Routes>
           <Route path="/" element={<MainLayout />}>
-            {/* <Route path="" element={<ComingSoon />} /> */}
+            <Route path="coming-soon" element={<ComingSoon />} />
             <Route path="" element={<Home />} />
             <Route path="signin" element={<AdminSignInPage />} />
             <Route path="admin" element={<AdminPage />} />
