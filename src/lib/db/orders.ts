@@ -7,6 +7,9 @@ export interface OrderItem {
   price: number;
   quantity: number;
   subtotal: number;
+  size?: string | null;
+  color?: string | null;
+  discount?: number;
 }
 
 export interface Order {
