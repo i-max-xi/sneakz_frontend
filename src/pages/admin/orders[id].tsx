@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Image, Spinner, Chip } from '@nextui-org/react';
-import { getOrderById, Order } from '@/lib/db/orders';
+import { getOrderById, Order, OrderItem } from '@/lib/db/orders';
 import { Link, useParams } from 'react-router-dom';
 import { Icon } from '@iconify/react';
 
@@ -27,6 +27,11 @@ export default function OrderViewPage() {
 
     loadOrder();
   }, [orderId]);
+
+  const getItemUnitPrice = (item: OrderItem) =>
+    item.discount
+      ? item.price - item.price * (item.discount / 100)
+      : item.price;
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -231,8 +236,45 @@ export default function OrderViewPage() {
                     </h4>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
                       <span>Qty: {item.quantity}</span>
-                      <span>Unit Price: ₵{item.price.toFixed(2)}</span>
+                      <span>
+                        Unit Price: ₵{getItemUnitPrice(item).toFixed(2)}
+                        {item.discount ? (
+                          <span className="ml-1 line-through text-gray-400">
+                            ₵{item.price.toFixed(2)}
+                          </span>
+                        ) : null}
+                      </span>
+                      {item.discount ? (
+                        <span className="text-green-600">
+                          {item.discount}% off
+                        </span>
+                      ) : null}
                     </div>
+                    {(item.size || item.color) && (
+                      <div className="flex flex-wrap items-center gap-4 mt-2">
+                        {item.size && (
+                          <span className="text-sm text-gray-500">
+                            Size:{' '}
+                            <span className="font-medium text-gray-700">
+                              {item.size}
+                            </span>
+                          </span>
+                        )}
+                        {item.color && (
+                          <span className="text-sm text-gray-500 flex items-center gap-1.5">
+                            Color:
+                            <span
+                              className="w-4 h-4 rounded-full border border-gray-300 inline-block"
+                              style={{ backgroundColor: item.color }}
+                              title={item.color}
+                            />
+                            <span className="font-medium text-gray-700 capitalize">
+                              {item.color}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Subtotal */}
@@ -241,7 +283,7 @@ export default function OrderViewPage() {
                       Subtotal
                     </p>
                     <p className="font-bold text-lg text-gray-900">
-                      ₵{(item.price * item.quantity).toFixed(2)}
+                      ₵{(getItemUnitPrice(item) * item.quantity).toFixed(2)}
                     </p>
                   </div>
                 </div>
