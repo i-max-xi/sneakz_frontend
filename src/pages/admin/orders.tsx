@@ -54,8 +54,11 @@ const initialItemForm: OrderItem = {
   color: '',
 };
 
+const getItemUnitPrice = (item: OrderItem) =>
+  item.discount ? item.price - item.price * (item.discount / 100) : item.price;
+
 const ItemChoices = ({ item }: { item: OrderItem }) => {
-  if (!item.size && !item.color) return null;
+  if (!item.size && !item.color && !item.discount) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2 mt-1">
@@ -75,6 +78,11 @@ const ItemChoices = ({ item }: { item: OrderItem }) => {
           <span className="font-medium capitalize">{item.color}</span>
         </span>
       )}
+      {item.discount ? (
+        <span className="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded">
+          {item.discount}% off
+        </span>
+      ) : null}
     </div>
   );
 };
@@ -245,15 +253,15 @@ export default function AdminOrders() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-sm">
-        <div>
+        <div className="col-span-2">
           <p className="text-gray-500 text-xs">Email</p>
-          <p className="text-gray-800 truncate">{order.email || '—'}</p>
+          <p className="text-gray-800 break-all">{order.email || '—'}</p>
         </div>
         <div>
           <p className="text-gray-500 text-xs">Phone</p>
           <p className="text-gray-800">{order.tel}</p>
         </div>
-        <div className="col-span-2">
+        <div>
           <p className="text-gray-500 text-xs">Location</p>
           <p className="text-gray-800">{order.location || '—'}</p>
         </div>
@@ -261,20 +269,40 @@ export default function AdminOrders() {
 
       <div className="border-t border-gray-100 pt-3">
         <p className="text-gray-500 text-xs mb-2">Products</p>
-        <div className="space-y-2">
-          {(order.items || []).map((item, i) => (
-            <div key={i} className="flex justify-between items-start gap-3 text-sm">
-              <div className="min-w-0">
-                <span className="text-gray-700">
-                  {item.name} × {item.quantity}
+        <div className="space-y-3">
+          {(order.items || []).map((item, i) => {
+            const unitPrice = getItemUnitPrice(item);
+            const lineTotal = unitPrice * item.quantity;
+
+            return (
+              <div key={i} className="flex items-start gap-3 text-sm">
+                {item.image ? (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-12 h-12 rounded-md object-cover shrink-0 border border-gray-100"
+                  />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <p className="text-gray-800">
+                    {item.name} × {item.quantity}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    ₵{unitPrice.toFixed(2)} each
+                    {item.discount ? (
+                      <span className="ml-1 line-through text-gray-400">
+                        ₵{item.price.toFixed(2)}
+                      </span>
+                    ) : null}
+                  </p>
+                  <ItemChoices item={item} />
+                </div>
+                <span className="text-gray-700 font-medium shrink-0">
+                  ₵{lineTotal.toFixed(2)}
                 </span>
-                <ItemChoices item={item} />
               </div>
-              <span className="text-gray-600 shrink-0">
-                ₵{item.subtotal?.toFixed(2)}
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -306,13 +334,13 @@ export default function AdminOrders() {
       <div className="grid grid-cols-2 gap-2 text-xs text-gray-500 border-t border-gray-100 pt-3">
         <div>
           <p className="font-medium">Order Date</p>
-          <p>{new Date(order.created_at).toLocaleDateString()}</p>
+          <p>{new Date(order.created_at).toLocaleString()}</p>
         </div>
         <div>
           <p className="font-medium">Delivered</p>
           <p>
             {order.delivered_at
-              ? new Date(order.delivered_at).toLocaleDateString()
+              ? new Date(order.delivered_at).toLocaleString()
               : '—'}
           </p>
         </div>

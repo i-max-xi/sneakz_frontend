@@ -600,7 +600,7 @@ export default function AdminOverview() {
                   <p className="font-semibold text-gray-900 whitespace-nowrap">
                     {getCurrencySymbol('GHS')} {parseToMoney(order.total)}
                   </p>
-                  <p className="text-xs text-gray-400 whitespace-nowrap hidden md:block">
+                  <p className="text-xs text-gray-400 whitespace-nowrap">
                     {new Date(order.created_at).toLocaleDateString()}
                   </p>
                 </div>
