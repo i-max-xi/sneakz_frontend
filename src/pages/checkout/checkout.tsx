@@ -134,97 +134,106 @@ const Checkout = () => {
           <div className="space-y-4">
             {items.map((item) => (
               <div
-                key={item.id}
-                className="flex justify-between items-center border-b pb-2"
+                key={`${item.id}-${item.selectedSize}-${item.selectedColor}`}
+                className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-b pb-3"
               >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 items-center  ">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() =>
-                        dispatch(removeFromCart(item.id as string))
-                      }
-                    >
-                      <Icon icon="mdi:bin-outline" className="text-red-400" />
-                    </button>
-                    <img width="15%" src={item.image_url} alt={item.name} />
-                    <div>
-                      <p className="font-semibold capitalize">{item.name}</p>
-                      <p className="text-sm text-gray-600">
-                        Qty: {item.quantity} | {getCurrencySymbol('GHS')}{' '}
-                        {parseToMoney(item.price)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex gap-4 items-center  w-full">
-                    <div className="flex items-center gap-3 mt-2">
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        variant="flat"
-                        onPress={() =>
-                          dispatch(
-                            decreaseQuantity({
-                              id: item.id!,
-                              selectedSize: item.selectedSize,
-                              selectedColor: item.selectedColor,
-                            }),
-                          )
-                        }
-                      >
-                        <Icon icon="charm:minus" />
-                      </Button>
-                      <span className="font-medium">{item.quantity}</span>
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        variant="flat"
-                        onPress={() =>
-                          dispatch(
-                            increaseQuantity({
-                              id: item.id!,
-                              selectedSize: item.selectedSize,
-                              selectedColor: item.selectedColor,
-                            }),
-                          )
-                        }
-                      >
-                        <Icon icon="stash:plus-solid" />
-                      </Button>
-                    </div>
-
-                    <div className=" flex items-center gap-4 ml-4">
-                      {item.selectedSize && (
-                        <p className="text-xs text-gray-600 flex flex-col gap-1">
-                          Size:
-                          <p className="font-semibold">{item.selectedSize}</p>
-                        </p>
-                      )}
-                      {item.selectedColor && (
-                        <p className="text-xs text-gray-600 flex flex-col gap-1">
-                          Color:{' '}
-                          <p>
-                            <button
-                              className={`w-4 h-4 rounded-full border-2 transition-all hover:scale-125 cursor-pointer ${'border-gray-300'}`}
-                              style={{ backgroundColor: item.selectedColor }}
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    onClick={() =>
+                      dispatch(removeFromCart(item.id as string))
+                    }
+                  >
+                    <Icon icon="mdi:bin-outline" className="text-red-400" />
+                  </button>
+                  <img
+                    className="w-14 h-14 rounded object-cover shrink-0"
+                    src={item.image_url}
+                    alt={item.name}
+                  />
+                  <div className="min-w-0">
+                    <p className="font-semibold capitalize truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Qty: {item.quantity} | {getCurrencySymbol('GHS')}{' '}
+                      {parseToMoney(item.price)}
+                    </p>
+                    {(item.selectedSize || item.selectedColor) && (
+                      <div className="flex flex-wrap items-center gap-2 mt-1">
+                        {item.selectedSize && (
+                          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
+                            Size:{' '}
+                            <span className="font-semibold">
+                              {item.selectedSize}
+                            </span>
+                          </span>
+                        )}
+                        {item.selectedColor && (
+                          <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded inline-flex items-center gap-1.5">
+                            Color:
+                            <span
+                              className="w-3 h-3 rounded-full border border-gray-300 inline-block"
+                              style={{
+                                backgroundColor: item.selectedColor,
+                              }}
                               title={item.selectedColor}
-                            ></button>
-                            {/* {item.selectedColor} */}
-                          </p>
-                        </p>
-                      )}
-                    </div>
+                            />
+                            <span className="font-semibold capitalize">
+                              {item.selectedColor}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="text-sm font-bold text-primary flex gap-2 whitespace-nowrap ">
-                  {getCurrencySymbol('GHS')}{' '}
-                  {parseToMoney(
-                    item.quantity *
-                      (item.discount
-                        ? item.price - item.price * (item.discount / 100)
-                        : item.price),
-                  )}
+                <div className="flex items-center justify-between sm:justify-end gap-4">
+                  <div className="flex items-center gap-3">
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="flat"
+                      onPress={() =>
+                        dispatch(
+                          decreaseQuantity({
+                            id: item.id!,
+                            selectedSize: item.selectedSize,
+                            selectedColor: item.selectedColor,
+                          }),
+                        )
+                      }
+                    >
+                      <Icon icon="charm:minus" />
+                    </Button>
+                    <span className="font-medium">{item.quantity}</span>
+                    <Button
+                      isIconOnly
+                      size="sm"
+                      variant="flat"
+                      onPress={() =>
+                        dispatch(
+                          increaseQuantity({
+                            id: item.id!,
+                            selectedSize: item.selectedSize,
+                            selectedColor: item.selectedColor,
+                          }),
+                        )
+                      }
+                    >
+                      <Icon icon="stash:plus-solid" />
+                    </Button>
+                  </div>
+
+                  <div className="text-sm font-bold text-primary whitespace-nowrap">
+                    {getCurrencySymbol('GHS')}{' '}
+                    {parseToMoney(
+                      item.quantity *
+                        (item.discount
+                          ? item.price - item.price * (item.discount / 100)
+                          : item.price),
+                    )}
+                  </div>
                 </div>
               </div>
             ))}

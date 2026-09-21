@@ -31,6 +31,7 @@ import {
 import toast from 'react-hot-toast';
 import { Icon } from '@iconify/react';
 import { useNavigate } from 'react-router-dom';
+import { AVAILABLE_COLORS, AVAILABLE_SIZES } from './data/data';
 
 const initialOrderForm = {
   first_name: '',
@@ -49,6 +50,33 @@ const initialItemForm: OrderItem = {
   price: 0,
   quantity: 1,
   subtotal: 0,
+  size: '',
+  color: '',
+};
+
+const ItemChoices = ({ item }: { item: OrderItem }) => {
+  if (!item.size && !item.color) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 mt-1">
+      {item.size && (
+        <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
+          Size: <span className="font-medium">{item.size}</span>
+        </span>
+      )}
+      {item.color && (
+        <span className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded inline-flex items-center gap-1.5">
+          Color:
+          <span
+            className="w-3 h-3 rounded-full border border-gray-300 inline-block shrink-0"
+            style={{ backgroundColor: item.color }}
+            title={item.color}
+          />
+          <span className="font-medium capitalize">{item.color}</span>
+        </span>
+      )}
+    </div>
+  );
 };
 
 export default function AdminOrders() {
@@ -233,13 +261,16 @@ export default function AdminOrders() {
 
       <div className="border-t border-gray-100 pt-3">
         <p className="text-gray-500 text-xs mb-2">Products</p>
-        <div className="space-y-1">
+        <div className="space-y-2">
           {(order.items || []).map((item, i) => (
-            <div key={i} className="flex justify-between text-sm">
-              <span className="text-gray-700">
-                {item.name} × {item.quantity}
-              </span>
-              <span className="text-gray-600">
+            <div key={i} className="flex justify-between items-start gap-3 text-sm">
+              <div className="min-w-0">
+                <span className="text-gray-700">
+                  {item.name} × {item.quantity}
+                </span>
+                <ItemChoices item={item} />
+              </div>
+              <span className="text-gray-600 shrink-0">
                 ₵{item.subtotal?.toFixed(2)}
               </span>
             </div>
@@ -254,13 +285,22 @@ export default function AdminOrders() {
             ₵{order.total.toFixed(2)}
           </p>
         </div>
-        <button
-          onClick={() => handleEditClick(order)}
-          className="flex items-center gap-1.5 text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
-        >
-          <Icon icon="meteor-icons:pencil" />
-          Edit
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate(`/admin/orders/${order.id}`)}
+            className="flex items-center gap-1.5 text-primary bg-primary/10 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-primary/20 transition-colors"
+          >
+            <Icon icon="material-symbols:visibility" />
+            View
+          </button>
+          <button
+            onClick={() => handleEditClick(order)}
+            className="flex items-center gap-1.5 text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors"
+          >
+            <Icon icon="meteor-icons:pencil" />
+            Edit
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-xs text-gray-500 border-t border-gray-100 pt-3">
@@ -590,6 +630,58 @@ export default function AdminOrders() {
                     }))
                   }
                 />
+                <div className="sm:col-span-2">
+                  <p className="text-sm text-gray-600 mb-2">Size</p>
+                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                    {AVAILABLE_SIZES.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() =>
+                          setCurrentItem((prev) => ({
+                            ...prev,
+                            size: prev.size === size ? '' : size,
+                          }))
+                        }
+                        className={`px-3 py-1 text-sm rounded border transition ${
+                          currentItem.size === size
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-gray-50 text-gray-800 border-gray-300'
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-sm text-gray-600 mb-2">Color</p>
+                  <div className="flex flex-wrap gap-2">
+                    {AVAILABLE_COLORS.map((color) => (
+                      <button
+                        key={color}
+                        type="button"
+                        onClick={() =>
+                          setCurrentItem((prev) => ({
+                            ...prev,
+                            color: prev.color === color ? '' : color,
+                          }))
+                        }
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-sm rounded border transition ${
+                          currentItem.color === color
+                            ? 'bg-primary text-white border-primary'
+                            : 'bg-gray-50 text-gray-800 border-gray-300'
+                        }`}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full border border-gray-300 shrink-0"
+                          style={{ backgroundColor: color }}
+                        />
+                        {color}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
               <Button
                 color="primary"
@@ -609,8 +701,9 @@ export default function AdminOrders() {
                       key={index}
                       className="flex justify-between items-center bg-white p-2 rounded-md shadow-sm"
                     >
-                      <div className="flex-1">
+                      <div className="flex-1 min-w-0">
                         <p className="font-medium text-sm">{item.name}</p>
+                        <ItemChoices item={item} />
                         <p className="text-xs text-gray-500">
                           ₵{item.price.toFixed(2)} × {item.quantity} ={' '}
                           <span className="font-semibold">
