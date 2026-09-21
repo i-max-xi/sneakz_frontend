@@ -588,10 +588,10 @@ export default function AdminOverview() {
                       order.status === 'delivered'
                         ? 'success'
                         : order.status === 'pending'
-                        ? 'warning'
-                        : order.status === 'returned'
-                        ? 'secondary'
-                        : 'danger'
+                          ? 'warning'
+                          : order.status === 'returned'
+                            ? 'secondary'
+                            : 'danger'
                     }
                     className="capitalize"
                   >
